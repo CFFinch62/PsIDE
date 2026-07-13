@@ -22,12 +22,6 @@ class Parser:
         else:
             self.current_token = Token(TokenType.NONE)
 
-    def devance(self):
-        """Go back to the previous token"""
-        self.cursor_pos -= 1
-        if self.cursor_pos >= 0:
-            self.current_token = self.tokens[self.cursor_pos]
-
     def parse(self):
         """Parse the tokens and return the AST"""
         if not self.tokens:
@@ -335,12 +329,12 @@ class Parser:
         return node
 
     def term(self):
-        """Handle term expressions: multiplication, division, MOD, DIV, and REM"""
+        """Handle term expressions: multiplication, division, MOD, and DIV"""
         node = self.factor()
 
         while (self.current_token.type in [TokenType.MULTIPLY, TokenType.DIVIDE] or
                (self.current_token.type == TokenType.KEYWORD and
-                self.current_token.name in ['MOD', 'DIV', 'REM'])):
+                self.current_token.name in ['MOD', 'DIV'])):
             if self.current_token.type == TokenType.MULTIPLY:
                 self.advance()
                 node = Node(NodeType.MULTIPLY, nodes=[node, self.factor()])
@@ -353,9 +347,6 @@ class Parser:
             elif self.current_token.type == TokenType.KEYWORD and self.current_token.name == 'DIV':
                 self.advance()
                 node = Node(NodeType.INT_DIVIDE, nodes=[node, self.factor()])
-            elif self.current_token.type == TokenType.KEYWORD and self.current_token.name == 'REM':
-                self.advance()
-                node = Node(NodeType.REMAINDER, nodes=[node, self.factor()])
 
         return node
 
@@ -968,7 +959,7 @@ class Parser:
                        self.current_token.name == 'OTHERWISE')) and \
                   not (self.current_token.type == TokenType.NUMBER) and \
                   not (self.current_token.type == TokenType.STRING) and \
-                  self.current_token.type != TokenType.EOF:
+                  self.current_token.type != TokenType.NONE:
                 case_body.append(self.expr())
                 self.sep_expr()  # Skip any separators
 

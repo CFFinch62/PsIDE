@@ -46,7 +46,6 @@ class NodeType(Enum):
     CONSTANT = auto()
     MODULO = auto()
     INT_DIVIDE = auto()
-    REMAINDER = auto()
     BOOLEAN = auto()
     ARRAY_ACCESS = auto()
     ARRAY_ASSIGN = auto()

@@ -38,40 +38,39 @@ class PseudocodeHighlighter(QSyntaxHighlighter):
         # Add keyword rules
         for word in keywords:
             pattern = f'\\b{word}\\b'
-            self.highlighting_rules.append((pattern, keyword_format))
-            
+            self.highlighting_rules.append((QRegularExpression(pattern), keyword_format))
+
         # Built-in functions
         builtins = ['PRINT', 'INPUT', 'read', 'INCLUDE']
-        
+
         # Add builtin rules
         for word in builtins:
             pattern = f'\\b{word}\\b'
-            self.highlighting_rules.append((pattern, builtin_format))
-            
+            self.highlighting_rules.append((QRegularExpression(pattern), builtin_format))
+
         # Number rule
-        self.highlighting_rules.append((r'\b[0-9]+(\.[0-9]+)?\b', number_format))
-        
+        self.highlighting_rules.append((QRegularExpression(r'\b[0-9]+(\.[0-9]+)?\b'), number_format))
+
         # String rule - match both single and double quoted strings
-        self.highlighting_rules.append((r'"[^"\\]*(\\.[^"\\]*)*"', string_format))
-        self.highlighting_rules.append((r"'[^'\\]*(\\.[^'\\]*)*'", string_format))
-        
+        self.highlighting_rules.append((QRegularExpression(r'"[^"\\]*(\\.[^"\\]*)*"'), string_format))
+        self.highlighting_rules.append((QRegularExpression(r"'[^'\\]*(\\.[^'\\]*)*'"), string_format))
+
         # Operator rule
         operators = [
             '\\+', '-', '\\*', '/', '\\^', '=', '==', '!=', '<', '>', '<=', '>='
         ]
         for op in operators:
-            self.highlighting_rules.append((op, operator_format))
-            
+            self.highlighting_rules.append((QRegularExpression(op), operator_format))
+
         # Comment rule - assuming // for comments
-        self.highlighting_rules.append((r'//[^\n]*', comment_format))
-        
+        self.highlighting_rules.append((QRegularExpression(r'//[^\n]*'), comment_format))
+
     def highlightBlock(self, text):
         """Apply syntax highlighting to the given block of text"""
-        for pattern, format in self.highlighting_rules:
-            regex = QRegularExpression(pattern)
+        for regex, format in self.highlighting_rules:
             match = regex.match(text)
             while match.hasMatch():
                 start = match.capturedStart()
                 length = match.capturedLength()
                 self.setFormat(start, length, format)
-                match = regex.match(text, start + length) 
+                match = regex.match(text, start + length)

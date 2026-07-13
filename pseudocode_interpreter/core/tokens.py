@@ -8,7 +8,6 @@ class TokenType(Enum):
     MULTIPLY = auto()
     DIVIDE = auto()
     INT_DIVIDE = auto()  # DIV
-    REMAINDER = auto()   # REM
     POW = auto()
     CONCAT = auto()      # & (string concatenation)
     LPAREN = auto()
@@ -29,11 +28,7 @@ class TokenType(Enum):
     RSQBRACKET = auto()
     SEP = auto()  # Block separator - semicolon
     NL = auto()   # Newline - separate instructions
-    CASE = auto()
-    CASE_ITEM = auto()
-    CASE_OTHERWISE = auto()
     COLON = auto()  # Colon for CASE statements
-    EOF = auto()    # End of file
 
 # Token class
 class Token:

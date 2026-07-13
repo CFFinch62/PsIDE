@@ -10,7 +10,7 @@ class Lexer:
                 'ENDCASE', 'ENDFUNCTION', 'ENDIF', 'ENDPROCEDURE', 'ENDWHILE',
                 'FALSE', 'FOR', 'FUNCTION', 'IF', 'INCLUDE', 'INPUT', 'INTEGER', 'MOD',
                 'NEXT', 'NOT', 'OF', 'OR', 'OTHERWISE', 'OUTPUT', 'PRINT', 'PROCEDURE',
-                'RAND', 'REAL', 'REM', 'REPEAT', 'RETURN', 'RETURNS', 'RND', 'STEP', 'STRING',
+                'RAND', 'REAL', 'REPEAT', 'RETURN', 'RETURNS', 'RND', 'STEP', 'STRING',
                 'THEN', 'TO', 'TRUE', 'UNTIL', 'WHILE']
 
     def __init__(self, code: str):

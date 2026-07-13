@@ -1,3 +1,5 @@
+import copy
+
 # Value Classes for the Interpreter
 class Number:
     def __init__(self, value: float = 0.0):
@@ -157,7 +159,6 @@ class Variable:
 
     def copy(self):
         """Create a deep copy of this Variable"""
-        import copy as copy_module
         new_var = Variable()
         new_var.type = self.type
         new_var.is_boolean = self.is_boolean
@@ -175,13 +176,13 @@ class Variable:
                 if hasattr(item, 'copy'):
                     new_values.append(item.copy())
                 else:
-                    new_values.append(copy_module.deepcopy(item))
+                    new_values.append(copy.deepcopy(item))
             new_var.value = List(new_values)
         elif self.type == "function":
             # Functions are immutable, so we can share the reference
             new_var.value = self.value
         else:
-            new_var.value = copy_module.deepcopy(self.value)
+            new_var.value = copy.deepcopy(self.value)
             
         return new_var
 

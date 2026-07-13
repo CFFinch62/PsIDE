@@ -14,7 +14,6 @@ class ProjectManager(QObject):
     
     # Signals
     project_created = pyqtSignal(str)  # project_name
-    project_loaded = pyqtSignal(str)   # project_name
     project_deleted = pyqtSignal(str)  # project_name
     
     def __init__(self, parent=None):
@@ -129,30 +128,6 @@ class ProjectManager(QObject):
                 shutil.rmtree(project_path)
             raise e
     
-    def load_project(self, project_name):
-        """Load an existing project"""
-        project_path = self.projects_dir / project_name
-        
-        if not project_path.exists():
-            raise ValueError(f"Project '{project_name}' does not exist")
-        
-        config_file = project_path / "project.json"
-        if not config_file.exists():
-            raise ValueError(f"Project '{project_name}' is missing configuration file")
-        
-        try:
-            with open(config_file, 'r') as f:
-                config = json.load(f)
-            
-            self.current_project = project_name
-            self.current_project_path = str(project_path)
-            
-            self.project_loaded.emit(project_name)
-            return config
-            
-        except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid project configuration: {e}")
-    
     def delete_project(self, project_name):
         """Delete a project (with confirmation)"""
         # Validate project name
@@ -190,45 +165,9 @@ class ProjectManager(QObject):
         
         return sorted(projects)
     
-    def get_project_info(self, project_name):
-        """Get project information from config file"""
-        project_path = self.projects_dir / project_name
-        config_file = project_path / "project.json"
-        
-        if not config_file.exists():
-            return None
-        
-        try:
-            with open(config_file, 'r') as f:
-                return json.load(f)
-        except:
-            return None
-    
-    def get_current_project(self):
-        """Get the currently loaded project name"""
-        return self.current_project
-    
-    def get_current_project_path(self):
-        """Get the currently loaded project path"""
-        return self.current_project_path
-    
     def _is_valid_project_name(self, name):
         """Check if project name is valid"""
         import re
         # Allow letters, numbers, underscores, hyphens, and spaces
         pattern = r'^[a-zA-Z0-9_\-\s]+$'
         return bool(re.match(pattern, name)) and len(name) <= 50
-    
-    def save_project_config(self, config):
-        """Save project configuration"""
-        if not self.current_project:
-            raise ValueError("No project currently loaded")
-        
-        project_path = self.projects_dir / self.current_project
-        config_file = project_path / "project.json"
-        
-        try:
-            with open(config_file, 'w') as f:
-                json.dump(config, f, indent=4)
-        except Exception as e:
-            raise ValueError(f"Failed to save project configuration: {e}")

@@ -501,7 +501,11 @@ class EnhancedCodeEditor(QWidget):
     def replace_current(self, find_text, replace_text):
         """Replace current selection if it matches find_text."""
         cursor = self.editor.textCursor()
-        if cursor.hasSelection() and cursor.selectedText() == find_text:
+        if self.search_widget.case_sensitive_cb.isChecked():
+            matches = cursor.selectedText() == find_text
+        else:
+            matches = cursor.selectedText().lower() == find_text.lower()
+        if cursor.hasSelection() and matches:
             cursor.insertText(replace_text)
 
         # Find next occurrence
@@ -511,8 +515,8 @@ class EnhancedCodeEditor(QWidget):
 
     def replace_all(self, find_text, replace_text):
         """Replace all occurrences of find_text with replace_text."""
-        cursor = QTextCursor(self.editor.document())
-        cursor.beginEditBlock()
+        edit_block_cursor = QTextCursor(self.editor.document())
+        edit_block_cursor.beginEditBlock()
 
         flags = QTextDocument.FindFlag(0)
         if self.search_widget.case_sensitive_cb.isChecked():
@@ -528,7 +532,7 @@ class EnhancedCodeEditor(QWidget):
             count += 1
             cursor = self.editor.document().find(find_text, cursor, flags)
 
-        cursor.endEditBlock()
+        edit_block_cursor.endEditBlock()
 
         if count > 0:
             QMessageBox.information(self, "Replace All",

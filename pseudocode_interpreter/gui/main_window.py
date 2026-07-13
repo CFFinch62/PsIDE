@@ -15,12 +15,6 @@ from .code_editor import EnhancedCodeEditor
 from .project_manager import ProjectManager
 from .file_browser import FileBrowserWidget
 
-# Import SCAT integration from the PsIDE root directory
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-from scat_integration import SCATAnalysisDialog
-
 # Main Application Window
 class PseudocodeIDE(QMainWindow):
     def __init__(self):
@@ -74,7 +68,6 @@ class PseudocodeIDE(QMainWindow):
 
         # Connect project manager signals
         self.project_manager.project_created.connect(self.on_project_created)
-        self.project_manager.project_loaded.connect(self.on_project_loaded)
         self.project_manager.project_deleted.connect(self.on_project_deleted)
 
         # Initialize UI
@@ -495,15 +488,6 @@ class PseudocodeIDE(QMainWindow):
         clear_action = QAction("&Clear Output", self)
         clear_action.triggered.connect(self.clear_output)
         run_menu.addAction(clear_action)
-
-        # Tools menu
-        tools_menu = menu_bar.addMenu("&Tools")
-
-        # SCAT Analysis action
-        scat_analysis_action = QAction("Code &Analysis (SCAT)", self)
-        scat_analysis_action.setShortcut("Ctrl+Shift+A")
-        scat_analysis_action.triggered.connect(self.show_scat_analysis)
-        tools_menu.addAction(scat_analysis_action)
 
         # View menu
         view_menu = menu_bar.addMenu("&View")
@@ -1348,10 +1332,6 @@ except Exception as e:
         """Handle project created signal"""
         self.status_bar.showMessage(f"Project '{project_name}' created successfully")
 
-    def on_project_loaded(self, project_name):
-        """Handle project loaded signal"""
-        self.status_bar.showMessage(f"Project '{project_name}' loaded")
-
     def on_project_deleted(self, project_name):
         """Handle project deleted signal"""
         self.status_bar.showMessage(f"Project '{project_name}' deleted")
@@ -1378,19 +1358,6 @@ except Exception as e:
     def on_file_selected(self, file_path):
         """Handle file selection in the file browser"""
         self.status_bar.showMessage(f"Selected: {os.path.basename(file_path)}")
-
-    def show_scat_analysis(self):
-        """Show the SCAT analysis dialog."""
-        # Get current code from the editor
-        code = self.code_editor.toPlainText().strip()
-
-        if not code:
-            QMessageBox.information(self, "No Code", "Please enter some code to analyze")
-            return
-
-        # Create and show the SCAT analysis dialog
-        dialog = SCATAnalysisDialog(self, code, "pseudocode")
-        dialog.show()  # Use show() instead of exec() for non-modal dialog
 
     def _center_window(self):
         """Center the window on the screen"""

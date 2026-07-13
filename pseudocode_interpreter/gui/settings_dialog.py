@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGroupBox,
@@ -45,7 +46,7 @@ class SettingsManager:
                 with open(self.settings_file, 'r') as f:
                     loaded_settings = json.load(f)
                     # Merge with defaults to handle missing keys
-                    settings = self.default_settings.copy()
+                    settings = copy.deepcopy(self.default_settings)
                     settings.update(loaded_settings)
                     # Ensure nested dictionaries are properly merged
                     for section in ["editor", "output", "layout"]:
@@ -53,10 +54,10 @@ class SettingsManager:
                             settings[section].update(loaded_settings[section])
                     return settings
             else:
-                return self.default_settings.copy()
+                return copy.deepcopy(self.default_settings)
         except Exception as e:
             print(f"Error loading settings: {e}")
-            return self.default_settings.copy()
+            return copy.deepcopy(self.default_settings)
 
     def save_settings(self):
         """Save settings to JSON file"""
@@ -340,7 +341,7 @@ class SettingsDialog(QDialog):
 
         if reply == QMessageBox.StandardButton.Yes:
             # Reset to default settings
-            self.settings_manager.settings = self.settings_manager.default_settings.copy()
+            self.settings_manager.settings = copy.deepcopy(self.settings_manager.default_settings)
             self.load_current_settings()
 
     def accept_settings(self):

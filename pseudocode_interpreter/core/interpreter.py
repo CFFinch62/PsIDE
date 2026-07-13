@@ -1,7 +1,7 @@
 import sys
 import os
 import random
-from PyQt6.QtWidgets import QDialog
+import operator
 from .ast_nodes import Node, NodeType
 from .values import Variable, Number, String, List, Function, SymbolTable
 
@@ -220,19 +220,6 @@ class Interpreter:
 
         return Variable(int(left.value.value // right.value.value))
 
-    def visit_remainder(self, node):
-        """Visit a remainder node (REM operation)"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-
-        if left.type != "number" or right.type != "number":
-            raise Exception("Cannot perform remainder operation on non-number values")
-
-        if right.value.value == 0:
-            raise Exception("Remainder by zero")
-
-        return Variable(left.value.value % right.value.value)
-
     def visit_plus(self, node):
         """Visit a unary plus node"""
         value = self.visit(node.nodes[0])
@@ -251,180 +238,65 @@ class Interpreter:
 
         return Variable(-value.value.value)
 
-    def visit_ee(self, node):
-        """Visit an equals equals node"""
+    def _compare(self, node, op, mismatch_result=None):
+        """Shared implementation for the EE/NE/LT/GT/LTE/GTE comparison nodes.
+
+        `mismatch_result` is the boolean to use when operand types don't
+        match (number vs string, etc). If None, mismatched types raise,
+        which is the behavior ordering comparisons (LT/GT/LTE/GTE) want.
+        """
         left = self.visit(node.nodes[0])
         right = self.visit(node.nodes[1])
-        
+
         # Ensure both are Variable instances
         if not isinstance(left, Variable):
             left = Variable(left)
         if not isinstance(right, Variable):
             right = Variable(right)
-        
-        # Special case for equality comparison
+
         if left.type == "number" and right.type == "number":
-            # Extract the actual numeric values for comparison
             left_value = left.value.value if hasattr(left.value, 'value') else 0
             right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_equal = left_value == right_value
+            is_true = op(left_value, right_value)
         elif left.type == "string" and right.type == "string":
             left_value = left.value.value if hasattr(left.value, 'value') else ""
             right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_equal = left_value == right_value
+            is_true = op(left_value, right_value)
+        elif mismatch_result is not None:
+            is_true = mismatch_result
         else:
-            # Different types are never equal
-            is_equal = False
+            raise Exception("Cannot compare different types")
 
-        result = Variable(1.0 if is_equal else 0.0)
+        result = Variable(1.0 if is_true else 0.0)
         result.is_boolean = True
-        result.boolean_name = "TRUE" if is_equal else "FALSE"
+        result.boolean_name = "TRUE" if is_true else "FALSE"
         return result
+
+    def visit_ee(self, node):
+        """Visit an equals equals node"""
+        # Different types are never equal
+        return self._compare(node, operator.eq, mismatch_result=False)
 
     def visit_ne(self, node):
         """Visit a not equals node"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-        
-        # Ensure both are Variable instances
-        if not isinstance(left, Variable):
-            left = Variable(left)
-        if not isinstance(right, Variable):
-            right = Variable(right)
-        
-        # Special case for inequality comparison
-        if left.type == "number" and right.type == "number":
-            left_value = left.value.value if hasattr(left.value, 'value') else 0
-            right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_not_equal = left_value != right_value
-        elif left.type == "string" and right.type == "string":
-            left_value = left.value.value if hasattr(left.value, 'value') else ""
-            right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_not_equal = left_value != right_value
-        else:
-            # Different types are always not equal
-            is_not_equal = True
-
-        result = Variable(1.0 if is_not_equal else 0.0)
-        result.is_boolean = True
-        result.boolean_name = "TRUE" if is_not_equal else "FALSE"
-        return result
+        # Different types are always not equal
+        return self._compare(node, operator.ne, mismatch_result=True)
 
     def visit_lt(self, node):
         """Visit a less than node"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-        
-        # Ensure both are Variable instances
-        if not isinstance(left, Variable):
-            left = Variable(left)
-        if not isinstance(right, Variable):
-            right = Variable(right)
-
-        # Handle different type combinations with proper value extraction
-        if left.type == "number" and right.type == "number":
-            # Extract the actual numeric values for comparison
-            left_value = left.value.value if hasattr(left.value, 'value') else 0
-            right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_less_than = left_value < right_value
-        elif left.type == "string" and right.type == "string":
-            left_value = left.value.value if hasattr(left.value, 'value') else ""
-            right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_less_than = left_value < right_value
-        else:
-            raise Exception("Cannot compare different types")
-
-        result = Variable(1.0 if is_less_than else 0.0)
-        result.is_boolean = True
-        result.boolean_name = "TRUE" if is_less_than else "FALSE"
-        return result
+        return self._compare(node, operator.lt)
 
     def visit_gt(self, node):
         """Visit a greater than node"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-        
-        # Ensure both are Variable instances
-        if not isinstance(left, Variable):
-            left = Variable(left)
-        if not isinstance(right, Variable):
-            right = Variable(right)
-
-        # Handle different type combinations with proper value extraction
-        if left.type == "number" and right.type == "number":
-            # Extract the actual numeric values for comparison
-            left_value = left.value.value if hasattr(left.value, 'value') else 0
-            right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_greater_than = left_value > right_value
-        elif left.type == "string" and right.type == "string":
-            left_value = left.value.value if hasattr(left.value, 'value') else ""
-            right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_greater_than = left_value > right_value
-        else:
-            raise Exception("Cannot compare different types")
-
-        result = Variable(1.0 if is_greater_than else 0.0)
-        result.is_boolean = True
-        result.boolean_name = "TRUE" if is_greater_than else "FALSE"
-        return result
+        return self._compare(node, operator.gt)
 
     def visit_lte(self, node):
         """Visit a less than or equal node"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-        
-        # Ensure both are Variable instances
-        if not isinstance(left, Variable):
-            left = Variable(left)
-        if not isinstance(right, Variable):
-            right = Variable(right)
-
-        # Handle different type combinations with proper value extraction
-        if left.type == "number" and right.type == "number":
-            # Extract the actual numeric values for comparison
-            left_value = left.value.value if hasattr(left.value, 'value') else 0
-            right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_less_than_or_equal = left_value <= right_value
-        elif left.type == "string" and right.type == "string":
-            left_value = left.value.value if hasattr(left.value, 'value') else ""
-            right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_less_than_or_equal = left_value <= right_value
-        else:
-            raise Exception("Cannot compare different types")
-
-        result = Variable(1.0 if is_less_than_or_equal else 0.0)
-        result.is_boolean = True
-        result.boolean_name = "TRUE" if is_less_than_or_equal else "FALSE"
-        return result
+        return self._compare(node, operator.le)
 
     def visit_gte(self, node):
         """Visit a greater than or equal node"""
-        left = self.visit(node.nodes[0])
-        right = self.visit(node.nodes[1])
-        
-        # Ensure both are Variable instances
-        if not isinstance(left, Variable):
-            left = Variable(left)
-        if not isinstance(right, Variable):
-            right = Variable(right)
-
-        # Handle different type combinations with proper value extraction
-        if left.type == "number" and right.type == "number":
-            # Extract the actual numeric values for comparison
-            left_value = left.value.value if hasattr(left.value, 'value') else 0
-            right_value = right.value.value if hasattr(right.value, 'value') else 0
-            is_greater_than_or_equal = left_value >= right_value
-        elif left.type == "string" and right.type == "string":
-            left_value = left.value.value if hasattr(left.value, 'value') else ""
-            right_value = right.value.value if hasattr(right.value, 'value') else ""
-            is_greater_than_or_equal = left_value >= right_value
-        else:
-            raise Exception("Cannot compare different types")
-
-        result = Variable(1.0 if is_greater_than_or_equal else 0.0)
-        result.is_boolean = True
-        result.boolean_name = "TRUE" if is_greater_than_or_equal else "FALSE"
-        return result
+        return self._compare(node, operator.ge)
 
     def visit_and(self, node):
         """Visit an AND node"""
@@ -1237,8 +1109,8 @@ class Interpreter:
                 else:
                     default_value = Variable(0)
 
-                # Create array with proper size
-                array_data = [default_value for _ in range(size)]
+                # Create array with proper size (each cell needs its own Variable instance)
+                array_data = [default_value.copy() for _ in range(size)]
                 array_var = Variable(array_data)
 
                 # Store array bounds information for proper indexing
@@ -1267,7 +1139,7 @@ class Interpreter:
                 # Create 2D array
                 array_data = []
                 for i in range(size1):
-                    row = [default_value for _ in range(size2)]
+                    row = [default_value.copy() for _ in range(size2)]
                     array_data.append(Variable(row))
 
                 array_var = Variable(array_data)

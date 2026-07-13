@@ -35,7 +35,9 @@ class FileBrowserWidget(QWidget):
         self.tree_view.setModel(self.model)
         self.tree_view.setAnimated(True)
         self.tree_view.setIndentation(20)
-        self.tree_view.setSortingEnabled(True)
+        # Sorting is done manually in _add_children (folders before files);
+        # enabling Qt's own sorting here would re-sort alphabetically and
+        # intermix folders and files.
         self.tree_view.setAlternatingRowColors(True)
 
         # Hide header
@@ -142,13 +144,13 @@ class FileBrowserWidget(QWidget):
             for name, path in files:
                 item = QStandardItem(name)
                 item.setData(path, Qt.ItemDataRole.UserRole)
-                item.setIcon(self._get_file_icon(name))
+                item.setIcon(self._get_file_icon())
                 parent_item.appendRow(item)
 
         except Exception as e:
             print(f"Error populating directory {parent_path}: {e}")
 
-    def _get_file_icon(self, filename):
+    def _get_file_icon(self):
         """Get appropriate icon for file type"""
         return self.style().standardIcon(self.style().StandardPixmap.SP_FileIcon)
 
@@ -407,8 +409,3 @@ class FileBrowserWidget(QWidget):
 
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to rename: {str(e)}")
-
-    def refresh(self):
-        """Refresh the file browser"""
-        if self.current_project_path:
-            self._populate_model(self.current_project_path)
